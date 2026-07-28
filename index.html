@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tracker Coin Streaming</title>
+  <style>
+    :root { --bg:#10151f; --surface:#192231; --surface-2:#222e40; --text:#eef4ff; --muted:#9cacc4; --line:#33445b; --accent:#5de0a4; --danger:#ff7e87; --warning:#ffd166; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; background:linear-gradient(135deg,#0c111a,#162339); color:var(--text); min-height:100vh; }
+    main { width:min(1100px,calc(100% - 32px)); margin:0 auto; padding:42px 0 64px; }
+    h1 { margin:0; font-size:clamp(1.8rem,4vw,2.7rem); } p { color:var(--muted); }
+    .topbar { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:24px; }
+    .title-block { display:grid; gap:8px; } .tiktok-link { display:inline-flex; align-items:center; gap:8px; width:max-content; color:var(--muted); font-size:.92rem; text-decoration:none; } .tiktok-link:hover { color:var(--accent); } .tiktok-link img { width:22px; height:22px; object-fit:cover; border-radius:5px; }
+    .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:20px 0; }
+    .card, form, .table-wrap { background:rgba(25,34,49,.92); border:1px solid var(--line); border-radius:16px; }
+    .card { padding:18px; } .card span { display:block; color:var(--muted); font-size:.84rem; } .card strong { display:block; margin-top:8px; font-size:1.55rem; }
+    .positive { color:var(--accent); } .negative { color:var(--danger); } .neutral { color:var(--warning); }
+    form { padding:22px; display:grid; grid-template-columns:1.15fr 1fr 1fr auto; gap:14px; align-items:end; }
+    label { display:grid; gap:7px; color:var(--muted); font-size:.9rem; }
+    input { appearance:none; border:1px solid var(--line); background:var(--surface-2); border-radius:9px; color:var(--text); padding:11px 12px; font:inherit; width:100%; }
+    input:focus { outline:2px solid var(--accent); outline-offset:2px; }
+    button { border:0; border-radius:9px; padding:12px 16px; background:var(--accent); color:#062216; font:700 .92rem inherit; cursor:pointer; white-space:nowrap; }
+    button:hover { filter:brightness(1.08); } button.delete { background:transparent; color:var(--danger); padding:7px; }
+    .chart-wrap { background:rgba(25,34,49,.92); border:1px solid var(--line); border-radius:16px; padding:18px; margin:0 0 22px; } .chart-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:10px; } .chart-head h2 { font-size:1rem; margin:0; } .chart-head span { color:var(--muted); font-size:.83rem; } .chart { width:100%; overflow-x:auto; } .chart svg { display:block; width:100%; min-width:600px; height:auto; } .chart .grid { stroke:var(--line); stroke-width:1; } .chart .axis-label,.chart .day-label { fill:var(--muted); font:11px system-ui,sans-serif; } .chart .target-line { stroke:var(--warning); stroke-width:2; stroke-dasharray:5 4; } .chart .income-bar { fill:var(--accent); } .chart .bar-deficit { fill:var(--danger); } .chart .bar-empty { fill:var(--line); } .chart .target-label { fill:var(--warning); font:11px system-ui,sans-serif; }
+    .table-wrap { overflow-x:auto; } table { width:100%; border-collapse:collapse; min-width:680px; } th,td { padding:14px 18px; border-bottom:1px solid var(--line); text-align:left; } th { color:var(--muted); font-size:.82rem; font-weight:600; } td:not(:first-child),th:not(:first-child) { text-align:right; } tbody tr:last-child td { border-bottom:0; }
+    .empty { text-align:center !important; color:var(--muted); padding:28px; }
+    .footnote { font-size:.83rem; margin-top:12px; }
+    .month-filter { display:grid; gap:7px; } .month-filter label { min-width:0; } .month-filter select { border:1px solid var(--line); background:var(--surface-2); color:var(--text); border-radius:9px; padding:11px 12px; font:inherit; min-width:220px; }
+    @media (max-width:780px) { main { width:min(100% - 24px,1100px); padding-top:28px; } .cards { grid-template-columns:repeat(2,1fr); } form { grid-template-columns:1fr 1fr; } form button { grid-column:span 2; } }
+    @media (max-width:560px) { .topbar { align-items:stretch; flex-direction:column; gap:16px; } .month-filter select { min-width:0; } }
+    @media (max-width:440px) { .cards,form { grid-template-columns:1fr; } form button { grid-column:auto; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="title-block">
+        <h1>Tracker Coin Streaming</h1>
+        <a class="tiktok-link" href="https://www.tiktok.com/@itsmefathurrizki?is_from_webapp=1&amp;sender_device=pc" target="_blank" rel="noopener noreferrer">
+          <img src="tiktok-icon.webp" alt="Logo TikTok"> <span>fathurrizki</span>
+        </a>
+      </div>
+      <div class="month-filter">
+        <label for="monthSelect">Statistik bulan</label>
+        <select id="monthSelect"></select>
+      </div>
+    </header>
+    <section class="cards" aria-label="Ringkasan">
+      <div class="card"><span>Total target bulan ini</span><strong id="totalTarget">200.000</strong></div>
+      <div class="card"><span>Total pendapatan bulan ini</span><strong id="totalIncome">0</strong></div>
+      <div class="card"><span>Pencapaian</span><strong id="totalPercent">0%</strong></div>
+    </section>
+    <form id="entryForm">
+      <label>Tanggal<input id="date" type="date" required></label>
+      <label>Target harian<input value="6.666 coin" disabled aria-label="Target harian tetap 6666 coin"></label>
+      <label>Pendapatan coin<input id="income" type="number" min="0" step="1" placeholder="Contoh: 6500" required></label>
+      <button type="submit">Simpan data</button>
+    </form>
+    <section class="chart-wrap" aria-labelledby="chartTitle">
+      <div class="chart-head"><h2 id="chartTitle">Grafik pendapatan harian</h2><span>Garis putus-putus = target 6.666 coin</span></div>
+      <div id="chart" class="chart"></div>
+    </section>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tanggal</th><th>Target</th><th>Pendapatan</th><th>Status</th><th>Akumulasi</th><th>Persentase</th><th>Aksi</th></tr></thead>
+        <tbody id="entries"></tbody>
+      </table>
+    </div>
+    <p class="footnote">Data tersimpan otomatis di browser perangkat ini.</p>
+  </main>
+  <script>
+    const key = 'trackerCoinStreaming';
+    let data = JSON.parse(localStorage.getItem(key) || '[]').map(item => ({...item, target:6666}));
+    let selectedMonth = new Date().toISOString().slice(0,7);
+    const rupiah = n => new Intl.NumberFormat('id-ID').format(n);
+    const escapeHtml = value => String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+    const dateLabel = date => new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(date+'T00:00:00'));
+    const monthLabel = month => new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric'}).format(new Date(month+'-01T00:00:00'));
+    function renderChart(items) {
+      const chart=document.getElementById('chart');
+      const [year,month]=selectedMonth.split('-').map(Number), daysInMonth=new Date(year,month,0).getDate();
+      const recordedByDate=new Map(items.map(item=>[item.date,item]));
+      const dailyData=Array.from({length:daysInMonth},(_,i)=>{ const day=i+1, date=`${selectedMonth}-${String(day).padStart(2,'0')}`; return {date,day,item:recordedByDate.get(date)}; });
+      const width=Math.max(880,dailyData.length*37+76), height=250, left=52, top=18, bottom=36, plotHeight=height-top-bottom, plotWidth=width-left-18;
+      const maxValue=Math.ceil(Math.max(6666,...items.map(item=>item.income))/2000)*2000;
+      const y=value => top+plotHeight-(value/maxValue*plotHeight);
+      const xStep=plotWidth/dailyData.length, barWidth=Math.min(22,xStep*.64);
+      let svg=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Grafik pendapatan coin harian untuk ${escapeHtml(monthLabel(selectedMonth))}">`;
+      for(let i=0;i<=4;i++) { const value=maxValue*i/4, yPos=y(value); svg+=`<line class="grid" x1="${left}" y1="${yPos}" x2="${width-18}" y2="${yPos}"/><text class="axis-label" x="${left-7}" y="${yPos+4}" text-anchor="end">${rupiah(value)}</text>`; }
+      const targetY=y(6666); svg+=`<line class="target-line" x1="${left}" y1="${targetY}" x2="${width-18}" y2="${targetY}"/><text class="target-label" x="${width-18}" y="${targetY-6}" text-anchor="end">Target 6.666</text>`;
+      dailyData.forEach((entry,i) => { const center=left+xStep*i+xStep/2, item=entry.item, income=item ? item.income : 0, rawHeight=income/maxValue*plotHeight, barHeight=Math.max(rawHeight,2), displayY=top+plotHeight-barHeight, barClass=!item?'bar-empty':income<6666?'bar-deficit':'income-bar'; svg+=`<rect class="${barClass}" x="${center-barWidth/2}" y="${displayY}" width="${barWidth}" height="${barHeight}" rx="3"><title>${dateLabel(entry.date)}: ${item ? rupiah(income)+' coin' : 'Belum ada catatan'}</title></rect><text class="day-label" x="${center}" y="${height-14}" text-anchor="middle">${entry.day}</text>`; });
+      chart.innerHTML=svg+'</svg>';
+    }
+    function syncMonthSelect() {
+      const months = [...new Set([...data.map(item => item.date.slice(0,7)), selectedMonth])].sort().reverse();
+      document.getElementById('monthSelect').innerHTML = months.map(month => `<option value="${month}">${monthLabel(month)}</option>`).join('');
+      document.getElementById('monthSelect').value = selectedMonth;
+    }
+    function render() {
+      syncMonthSelect();
+      const monthlyData = data.map((item,index) => ({...item,index})).filter(item => item.date.startsWith(selectedMonth)).sort((a,b) => a.date.localeCompare(b.date));
+      const monthlyTarget=200000;
+      let totalIncome=0, accumulated=0;
+      const rows = monthlyData.map(item => {
+        totalIncome += item.income; accumulated += item.income;
+        const difference=item.income-item.target, percent=item.target ? item.income/item.target*100 : 0;
+        const status=difference>0 ? 'Surplus' : difference<0 ? 'Defisit' : 'Sesuai target';
+        const statusClass=difference>0?'positive':difference<0?'negative':'neutral';
+        return `<tr><td>${escapeHtml(dateLabel(item.date))}</td><td>${rupiah(item.target)}</td><td>${rupiah(item.income)}</td><td class="${statusClass}">${status} ${difference ? '('+(difference>0?'+':'')+rupiah(difference)+')' : ''}</td><td>${rupiah(accumulated)}</td><td>${percent.toFixed(1)}%</td><td><button class="delete" type="button" aria-label="Hapus data ${escapeHtml(item.date)}" onclick="removeEntry(${item.index})">Hapus</button></td></tr>`;
+      }).reverse();
+      const totalPercent=totalIncome/monthlyTarget*100;
+      document.getElementById('totalTarget').textContent=rupiah(monthlyTarget);
+      document.getElementById('totalIncome').textContent=rupiah(totalIncome);
+      document.getElementById('totalPercent').textContent=totalPercent.toFixed(1)+'%';
+      document.getElementById('totalPercent').className=totalPercent>=100?'positive':'negative';
+      renderChart(monthlyData);
+      document.getElementById('entries').innerHTML=rows.length ? rows.join('') : `<tr><td colspan="7" class="empty">Belum ada data untuk ${monthLabel(selectedMonth)}.</td></tr>`;
+      localStorage.setItem(key,JSON.stringify(data));
+    }
+    function removeEntry(index) { data.splice(index,1); render(); }
+    document.getElementById('monthSelect').addEventListener('change', e => { selectedMonth=e.target.value; render(); });
+    document.getElementById('entryForm').addEventListener('submit', e => { e.preventDefault(); const date=document.getElementById('date').value; const income=Number(document.getElementById('income').value); const existing=data.findIndex(x=>x.date===date); const entry={date,target:6666,income}; if(existing>=0) data[existing]=entry; else data.push(entry); selectedMonth=date.slice(0,7); e.target.reset(); document.getElementById('date').value=new Date().toISOString().slice(0,10); render(); });
+    document.getElementById('date').value=new Date().toISOString().slice(0,10); render();
+  </script>
+</body>
+</html>
